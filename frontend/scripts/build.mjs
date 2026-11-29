@@ -43,17 +43,25 @@ async function buildAll() {
   const started = Date.now();
   fs.rmSync(dist, { recursive: true, force: true });
   fs.mkdirSync(path.join(dist, 'assets'), { recursive: true });
-  await build({
-    entryPoints: [path.join(src, 'main.tsx')],
-    bundle: true, minify: !watch, sourcemap: watch, target: 'es2020', format: 'iife',
-    jsx: 'automatic', outfile: path.join(dist, 'assets', 'app.js'), logLevel: 'warning',
+  // Phase 11: ESM + code splitting. Every page is a lazy chunk (content-hashed name, cached
+  // immutably by the server); the entry keeps only the shell, auth and shared primitives.
+  const result = await build({
+    entryPoints: { app: path.join(src, 'main.tsx'), sw: path.join(src, 'sw.ts') },
+    bundle: true, minify: !watch, sourcemap: watch, target: 'es2020', format: 'esm', splitting: true,
+    jsx: 'automatic', outdir: path.join(dist, 'assets'), entryNames: '[name]', chunkNames: 'chunks/[name]-[hash]',
+    logLevel: 'warning', metafile: true,
     define: { 'process.env.NODE_ENV': JSON.stringify(watch ? 'development' : 'production') },
   });
+  // The service worker must be served from the site root to control the whole app scope.
+  fs.renameSync(path.join(dist, 'assets', 'sw.js'), path.join(dist, 'sw.js'));
+  const outputs = Object.entries(result.metafile.outputs).filter(([f]) => f.endsWith('.js'))
+    .map(([f, o]) => ({ file: path.relative(dist, f).split(path.sep).join('/'), bytes: o.bytes, entry: Boolean(o.entryPoint) }));
+  fs.writeFileSync(path.join(root, 'bundle-report.json'), JSON.stringify(outputs, null, 2));
   fs.writeFileSync(path.join(dist, 'assets', 'app.css'), await buildCss());
   const stamp = Date.now();
   fs.writeFileSync(path.join(dist, 'index.html'),
     fs.readFileSync(path.join(root, 'index.html'), 'utf8').replaceAll('__BUILD__', String(stamp)));
-  fs.copyFileSync(path.join(root, 'public', 'favicon.svg'), path.join(dist, 'favicon.svg'));
+  for (const f of fs.readdirSync(path.join(root, 'public'))) fs.copyFileSync(path.join(root, 'public', f), path.join(dist, f));
   const kb = (f) => (fs.statSync(path.join(dist, 'assets', f)).size / 1024).toFixed(0);
   console.log(`Built in ${Date.now() - started} ms  (app.js ${kb('app.js')} KB, app.css ${kb('app.css')} KB)`);
 }

@@ -2,8 +2,7 @@
 import { useEffect, useState } from 'react';
 import { api, errorMessage } from '../api';
 import { LineChart } from '../components/charts';
-import { Button, Card, Empty, Field, Notice, PageHeader, Stat } from '../components/ui';
-import { Icon } from '../icons';
+import { Button, Card, DownloadButton, Empty, Field, Notice, PageHeader, Stat } from '../components/ui';
 import { fmt, fmtMs } from '../lib';
 import { useApp } from '../store';
 import type { Benchmark } from '../types';
@@ -41,7 +40,7 @@ export function Benchmarks() {
   return (
     <>
       <PageHeader title="Benchmark lab" subtitle="Every figure on this page is measured on this computer with time.perf_counter(); theoretical complexities are listed separately and are never presented as measurements."
-        actions={<a className={`btn btn-secondary ${data ? '' : 'pointer-events-none opacity-50'}`} href="/api/export/benchmark.csv" aria-disabled={!data}><Icon name="download" />Export CSV</a>} />
+        actions={<DownloadButton path="/api/export/benchmark.csv" filename="benchmark.csv" disabled={!data}>Export CSV</DownloadButton>} />
       <Card title="Run a benchmark" subtitle="Datasets are generated from a fixed random seed, so the same inputs are reproduced on every run">
         <div className="flex flex-wrap items-end gap-6">
           <fieldset><legend className="mb-1 text-xs font-medium text-fg2">Parcels per dataset</legend>
@@ -75,7 +74,7 @@ export function Benchmarks() {
             </Card>
           </div>
           <Card className="mt-4" title="Benchmark table" subtitle="Median (min) milliseconds per stage" pad={false}>
-            <div className="overflow-x-auto"><table className="tbl">
+            <div className="table-scroll" role="region" aria-label="Data table" tabIndex={0}><table className="tbl">
               <thead><tr><th className="num">Parcels</th><th className="num">Locations</th><th className="num">Capacity kg</th><th className="num">Selected</th><th className="num">Stops</th><th className="num">DP cells</th>
                 {STAGES.map((k) => <th key={k} className="num">{LABEL[k]}</th>)}</tr></thead>
               <tbody>{rows.map((r) => (

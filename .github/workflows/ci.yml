@@ -1,0 +1,145 @@
+# Continuous integration: PostgreSQL backend suite (authoritative), SQLite regression, frontend
+# type check + build, and Playwright browser tests against a migrated PostgreSQL database.
+# No secrets are required: the database is a throwaway CI service and test passwords are synthetic.
+name: ci
+
+on:
+  push:
+    branches: [main, "release/**"]   # release candidates are validated before a pull request is merged
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHON_VERSION: "3.13"
+  NODE_VERSION: "24"
+
+jobs:
+  backend:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: mini_courier_test_ci
+          POSTGRES_USER: courier_ci
+          POSTGRES_PASSWORD: courier_ci_only
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U courier_ci -d mini_courier_test_ci"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      APP_ENV: test
+      POSTGRES_PORT: "5432"          # service port; test safety guards compare against it
+      COURIER_DATABASE_URL: postgresql+psycopg://courier_ci:courier_ci_only@127.0.0.1:5432/mini_courier_test_ci
+      COURIER_TEST_DATABASE_URL: postgresql+psycopg://courier_ci:courier_ci_only@127.0.0.1:5432/mini_courier_test_ci
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: backend/requirements.lock
+      - name: Install pinned dependencies
+        run: python -m pip install --disable-pip-version-check -r backend/requirements.lock
+      - name: Alembic upgrade (fresh PostgreSQL)
+        working-directory: backend
+        run: python -m alembic upgrade head
+      - name: Provision the least-privilege runtime role (RLS applies to it)
+        run: |
+          APP_URL=$(python scripts/db_roles.py provision-test "$COURIER_DATABASE_URL")
+          PW=$(python -c "import sys; from sqlalchemy.engine import make_url; print(make_url(sys.argv[1]).password)" "$APP_URL")
+          echo "::add-mask::$PW"
+          echo "COURIER_TEST_ADMIN_DATABASE_URL=$COURIER_DATABASE_URL" >> "$GITHUB_ENV"
+          echo "COURIER_TEST_DATABASE_URL=$APP_URL" >> "$GITHUB_ENV"
+          python scripts/db_roles.py check --url-env COURIER_TEST_DATABASE_URL || true
+      - name: Backend suite on PostgreSQL (as the restricted role)
+        run: python -m pytest backend/tests -q --basetemp=backend/.pytest-temp --junitxml=backend-pg.xml
+      - name: SQLite regression suite
+        env:
+          COURIER_TEST_DATABASE_URL: ""
+          COURIER_TEST_ADMIN_DATABASE_URL: ""
+        run: python -m pytest backend/tests -q --basetemp=backend/.pytest-temp-sqlite
+      - name: Python dependency audit
+        run: python -m pip install pip-audit && pip-audit -r backend/requirements.lock
+
+  frontend:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm audit --audit-level=high
+      - run: npm run typecheck
+      - run: npm run test:unit
+      - run: npm run build
+
+  browser:
+    needs: [backend, frontend]
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: mini_courier_test_e2e
+          POSTGRES_USER: courier_ci
+          POSTGRES_PASSWORD: courier_ci_only
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U courier_ci -d mini_courier_test_e2e"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      APP_ENV: test
+      POSTGRES_PORT: "5432"
+      COURIER_DATABASE_URL: postgresql+psycopg://courier_ci:courier_ci_only@127.0.0.1:5432/mini_courier_test_e2e
+      E2E_BASE_URL: http://127.0.0.1:8031
+      COURIER_TEST_RATE_LIMIT_MULTIPLIER: "50"   # honoured only when APP_ENV=test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: backend/requirements.lock
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: python -m pip install --disable-pip-version-check -r backend/requirements.lock
+      - name: Build frontend and install Chromium
+        working-directory: frontend
+        run: npm ci && npm run build && npx playwright install --with-deps chromium firefox webkit
+      - name: Migrate and start the application
+        working-directory: backend
+        run: |
+          python -m alembic upgrade head
+          APP_URL=$(python ../scripts/db_roles.py provision-test "$COURIER_DATABASE_URL")
+          echo "::add-mask::$(python -c "import sys; from sqlalchemy.engine import make_url; print(make_url(sys.argv[1]).password)" "$APP_URL")"
+          export COURIER_DATABASE_URL="$APP_URL"
+          nohup python -m uvicorn app.main:app --host 127.0.0.1 --port 8031 > ../uvicorn.log 2>&1 &
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:8031/api/v1/health/ready && break; sleep 1; done
+          curl -fsS http://127.0.0.1:8031/api/v1/health/ready > /dev/null || { echo "server not ready"; cat ../uvicorn.log; exit 1; }
+      - name: Playwright browser tests (Chromium, Firefox, WebKit, mobile profiles, axe)
+        working-directory: frontend
+        run: npx playwright test
+      - name: Upload failure artefacts
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-results
+          path: |
+            frontend/test-results
+            uvicorn.log

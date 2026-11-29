@@ -60,5 +60,14 @@ async def algorithm_handler(_: Request, exc: AlgorithmError) -> JSONResponse:
 
 
 async def unexpected_handler(_: Request, exc: Exception) -> JSONResponse:
-    log.exception("Unhandled error")
-    return _response(500, "internal_error", "Unexpected server error. See the server log for details.")
+    """Never leak internals: a generic message plus the request id operators can search for."""
+    from sqlalchemy.exc import OperationalError
+    from .core.observability import request_context
+    ctx = request_context() or {}
+    reference = {"request_id": ctx.get("request_id")} if ctx.get("request_id") else None
+    if isinstance(exc, OperationalError):
+        log.error("Database unavailable", extra={"error_class": type(exc.orig).__name__ if exc.orig else "OperationalError"})
+        return _response(503, "service_unavailable", "The service is temporarily unavailable. Please retry shortly.",
+                         reference)
+    log.exception("Unhandled error", extra={"error_class": type(exc).__name__})
+    return _response(500, "internal_error", "Unexpected server error. Quote the request id to support.", reference)

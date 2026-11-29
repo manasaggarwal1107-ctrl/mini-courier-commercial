@@ -38,4 +38,27 @@ Thumbs.db
 .env*
 .pytest-temp/
 pre-neon-backup/
+!.env.example
+*.db
+*.sqlite
+*.sqlite3
 backend/data/
+
+# Local development object storage (proof-of-delivery files)
+backend/.local-object-store/
+
+# Playwright artefacts
+frontend/test-results/
+frontend/playwright-report/
+
+# Phase 11 build/test artefacts
+frontend/.test-build/
+frontend/bundle-report.json
+.worker-heartbeat
+backend/.pytest-temp-sqlite/
+
+# Private keys and database dumps must never be staged (Remediation F). No tracked file matched
+# these patterns when they were added; add a precise !negation with a justification if one ever must.
+*.dump
+*.pem
+*.key

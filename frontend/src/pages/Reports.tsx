@@ -1,5 +1,5 @@
 // Reports and exports: CSV downloads for every stage plus the PDF report.
-import { Badge, Card, Notice, PageHeader } from '../components/ui';
+import { Badge, Card, DownloadButton, Notice, PageHeader } from '../components/ui';
 import { Icon, type IconName } from '../icons';
 import { useApp } from '../store';
 
@@ -30,7 +30,7 @@ export function Reports() {
                 <h3 className="text-[14px] font-semibold">{it.title}</h3>
                 <p className="mt-1 text-[13px] text-fg2">{it.text}</p>
                 <div className="mt-3 flex items-center gap-2">
-                  <a className="btn btn-secondary" href={`/api/export/${it.file}`}><Icon name="download" />Download</a>
+                  <DownloadButton path={`/api/export/${it.file}`} filename={it.file === 'report.pdf' ? 'mini-courier-report.pdf' : it.file}>Download</DownloadButton>
                   {it.needs === 'benchmark' && <Badge tone="neutral">needs a benchmark run</Badge>}
                 </div>
               </div>

@@ -1,0 +1,491 @@
+{
+  "meta": {
+    "python": "3.13.7",
+    "machine": "AMD64",
+    "system": "Windows",
+    "distance_provider": "Great-circle distance x 1.3 circuity factor (estimated, not a road route)",
+    "note": "Synthetic seeded instances; heuristic results, no optimality guarantee."
+  },
+  "instances": [
+    {
+      "jobs": 20,
+      "vehicles": 2,
+      "seed": 11,
+      "results": {
+        "nearest_neighbour": {
+          "method": "nearest_neighbour",
+          "assigned": 20,
+          "unassigned": 0,
+          "routes": 2,
+          "distance_km": 296.55,
+          "duration_h": 15.57,
+          "runtime_ms": 1.2,
+          "vs_baseline_distance_pct": 0.0,
+          "same_assignment_count_as_baseline": true
+        },
+        "savings": {
+          "method": "savings+local_search",
+          "assigned": 20,
+          "unassigned": 0,
+          "routes": 2,
+          "distance_km": 215.62,
+          "duration_h": 11.89,
+          "runtime_ms": 51.4,
+          "vs_baseline_distance_pct": -27.3,
+          "same_assignment_count_as_baseline": true
+        },
+        "insertion": {
+          "method": "insertion+local_search",
+          "assigned": 20,
+          "unassigned": 0,
+          "routes": 2,
+          "distance_km": 233.66,
+          "duration_h": 12.71,
+          "runtime_ms": 50.5,
+          "vs_baseline_distance_pct": -21.2,
+          "same_assignment_count_as_baseline": true
+        }
+      }
+    },
+    {
+      "jobs": 20,
+      "vehicles": 2,
+      "seed": 22,
+      "results": {
+        "nearest_neighbour": {
+          "method": "nearest_neighbour",
+          "assigned": 19,
+          "unassigned": 1,
+          "routes": 2,
+          "distance_km": 291.91,
+          "duration_h": 15.52,
+          "runtime_ms": 1.2,
+          "vs_baseline_distance_pct": 0.0,
+          "same_assignment_count_as_baseline": true
+        },
+        "savings": {
+          "method": "savings+local_search",
+          "assigned": 20,
+          "unassigned": 0,
+          "routes": 2,
+          "distance_km": 266.54,
+          "duration_h": 14.45,
+          "runtime_ms": 31.2,
+          "vs_baseline_distance_pct": -8.7,
+          "same_assignment_count_as_baseline": false
+        },
+        "insertion": {
+          "method": "insertion+local_search",
+          "assigned": 19,
+          "unassigned": 1,
+          "routes": 2,
+          "distance_km": 289.55,
+          "duration_h": 15.41,
+          "runtime_ms": 104.1,
+          "vs_baseline_distance_pct": -0.8,
+          "same_assignment_count_as_baseline": true
+        }
+      }
+    },
+    {
+      "jobs": 20,
+      "vehicles": 2,
+      "seed": 33,
+      "results": {
+        "nearest_neighbour": {
+          "method": "nearest_neighbour",
+          "assigned": 19,
+          "unassigned": 1,
+          "routes": 2,
+          "distance_km": 260.08,
+          "duration_h": 13.74,
+          "runtime_ms": 1.0,
+          "vs_baseline_distance_pct": 0.0,
+          "same_assignment_count_as_baseline": true
+        },
+        "savings": {
+          "method": "savings+local_search",
+          "assigned": 20,
+          "unassigned": 0,
+          "routes": 2,
+          "distance_km": 200.58,
+          "duration_h": 11.12,
+          "runtime_ms": 59.2,
+          "vs_baseline_distance_pct": -22.9,
+          "same_assignment_count_as_baseline": false
+        },
+        "insertion": {
+          "method": "insertion+local_search",
+          "assigned": 20,
+          "unassigned": 0,
+          "routes": 2,
+          "distance_km": 194.6,
+          "duration_h": 10.85,
+          "runtime_ms": 45.7,
+          "vs_baseline_distance_pct": -25.2,
+          "same_assignment_count_as_baseline": false
+        }
+      }
+    },
+    {
+      "jobs": 50,
+      "vehicles": 4,
+      "seed": 11,
+      "results": {
+        "nearest_neighbour": {
+          "method": "nearest_neighbour",
+          "assigned": 49,
+          "unassigned": 1,
+          "routes": 4,
+          "distance_km": 452.96,
+          "duration_h": 25.27,
+          "runtime_ms": 5.2,
+          "vs_baseline_distance_pct": 0.0,
+          "same_assignment_count_as_baseline": true
+        },
+        "savings": {
+          "method": "savings+local_search",
+          "assigned": 49,
+          "unassigned": 1,
+          "routes": 4,
+          "distance_km": 330.4,
+          "duration_h": 19.69,
+          "runtime_ms": 179.4,
+          "vs_baseline_distance_pct": -27.1,
+          "same_assignment_count_as_baseline": true
+        },
+        "insertion": {
+          "method": "insertion+local_search",
+          "assigned": 49,
+          "unassigned": 1,
+          "routes": 4,
+          "distance_km": 352.15,
+          "duration_h": 20.68,
+          "runtime_ms": 319.7,
+          "vs_baseline_distance_pct": -22.3,
+          "same_assignment_count_as_baseline": true
+        }
+      }
+    },
+    {
+      "jobs": 50,
+      "vehicles": 4,
+      "seed": 22,
+      "results": {
+        "nearest_neighbour": {
+          "method": "nearest_neighbour",
+          "assigned": 50,
+          "unassigned": 0,
+          "routes": 4,
+          "distance_km": 493.72,
+          "duration_h": 27.62,
+          "runtime_ms": 7.9,
+          "vs_baseline_distance_pct": 0.0,
+          "same_assignment_count_as_baseline": true
+        },
+        "savings": {
+          "method": "savings+local_search",
+          "assigned": 50,
+          "unassigned": 0,
+          "routes": 4,
+          "distance_km": 400.44,
+          "duration_h": 23.38,
+          "runtime_ms": 307.5,
+          "vs_baseline_distance_pct": -18.9,
+          "same_assignment_count_as_baseline": true
+        },
+        "insertion": {
+          "method": "insertion+local_search",
+          "assigned": 50,
+          "unassigned": 0,
+          "routes": 4,
+          "distance_km": 378.36,
+          "duration_h": 22.37,
+          "runtime_ms": 548.1,
+          "vs_baseline_distance_pct": -23.4,
+          "same_assignment_count_as_baseline": true
+        }
+      }
+    },
+    {
+      "jobs": 50,
+      "vehicles": 4,
+      "seed": 33,
+      "results": {
+        "nearest_neighbour": {
+          "method": "nearest_neighbour",
+          "assigned": 49,
+          "unassigned": 1,
+          "routes": 4,
+          "distance_km": 536.3,
+          "duration_h": 29.47,
+          "runtime_ms": 5.0,
+          "vs_baseline_distance_pct": 0.0,
+          "same_assignment_count_as_baseline": true
+        },
+        "savings": {
+          "method": "savings+local_search",
+          "assigned": 50,
+          "unassigned": 0,
+          "routes": 4,
+          "distance_km": 434.36,
+          "duration_h": 24.92,
+          "runtime_ms": 261.7,
+          "vs_baseline_distance_pct": -19.0,
+          "same_assignment_count_as_baseline": false
+        },
+        "insertion": {
+          "method": "insertion+local_search",
+          "assigned": 50,
+          "unassigned": 0,
+          "routes": 4,
+          "distance_km": 405.04,
+          "duration_h": 23.59,
+          "runtime_ms": 718.7,
+          "vs_baseline_distance_pct": -24.5,
+          "same_assignment_count_as_baseline": false
+        }
+      }
+    },
+    {
+      "jobs": 100,
+      "vehicles": 8,
+      "seed": 11,
+      "results": {
+        "nearest_neighbour": {
+          "method": "nearest_neighbour",
+          "assigned": 100,
+          "unassigned": 0,
+          "routes": 8,
+          "distance_km": 833.87,
+          "duration_h": 47.59,
+          "runtime_ms": 24.0,
+          "vs_baseline_distance_pct": 0.0,
+          "same_assignment_count_as_baseline": true
+        },
+        "savings": {
+          "method": "savings+local_search",
+          "assigned": 100,
+          "unassigned": 0,
+          "routes": 8,
+          "distance_km": 683.1,
+          "duration_h": 40.73,
+          "runtime_ms": 852.8,
+          "vs_baseline_distance_pct": -18.1,
+          "same_assignment_count_as_baseline": true
+        },
+        "insertion": {
+          "method": "insertion+local_search",
+          "assigned": 100,
+          "unassigned": 0,
+          "routes": 8,
+          "distance_km": 652.87,
+          "duration_h": 39.36,
+          "runtime_ms": 1716.4,
+          "vs_baseline_distance_pct": -21.7,
+          "same_assignment_count_as_baseline": true
+        }
+      }
+    },
+    {
+      "jobs": 100,
+      "vehicles": 8,
+      "seed": 22,
+      "results": {
+        "nearest_neighbour": {
+          "method": "nearest_neighbour",
+          "assigned": 100,
+          "unassigned": 0,
+          "routes": 8,
+          "distance_km": 964.23,
+          "duration_h": 54.1,
+          "runtime_ms": 31.6,
+          "vs_baseline_distance_pct": 0.0,
+          "same_assignment_count_as_baseline": true
+        },
+        "savings": {
+          "method": "savings+local_search",
+          "assigned": 100,
+          "unassigned": 0,
+          "routes": 8,
+          "distance_km": 771.96,
+          "duration_h": 45.36,
+          "runtime_ms": 866.0,
+          "vs_baseline_distance_pct": -19.9,
+          "same_assignment_count_as_baseline": true
+        },
+        "insertion": {
+          "method": "insertion+local_search",
+          "assigned": 100,
+          "unassigned": 0,
+          "routes": 7,
+          "distance_km": 715.51,
+          "duration_h": 42.79,
+          "runtime_ms": 2057.8,
+          "vs_baseline_distance_pct": -25.8,
+          "same_assignment_count_as_baseline": true
+        }
+      }
+    },
+    {
+      "jobs": 100,
+      "vehicles": 8,
+      "seed": 33,
+      "results": {
+        "nearest_neighbour": {
+          "method": "nearest_neighbour",
+          "assigned": 100,
+          "unassigned": 0,
+          "routes": 7,
+          "distance_km": 848.2,
+          "duration_h": 48.41,
+          "runtime_ms": 28.0,
+          "vs_baseline_distance_pct": 0.0,
+          "same_assignment_count_as_baseline": true
+        },
+        "savings": {
+          "method": "savings+local_search",
+          "assigned": 100,
+          "unassigned": 0,
+          "routes": 7,
+          "distance_km": 617.33,
+          "duration_h": 37.91,
+          "runtime_ms": 1285.8,
+          "vs_baseline_distance_pct": -27.2,
+          "same_assignment_count_as_baseline": true
+        },
+        "insertion": {
+          "method": "insertion+local_search",
+          "assigned": 100,
+          "unassigned": 0,
+          "routes": 6,
+          "distance_km": 587.87,
+          "duration_h": 36.57,
+          "runtime_ms": 1909.0,
+          "vs_baseline_distance_pct": -30.7,
+          "same_assignment_count_as_baseline": true
+        }
+      }
+    },
+    {
+      "jobs": 150,
+      "vehicles": 10,
+      "seed": 11,
+      "results": {
+        "nearest_neighbour": {
+          "method": "nearest_neighbour",
+          "assigned": 146,
+          "unassigned": 4,
+          "routes": 10,
+          "distance_km": 1206.12,
+          "duration_h": 69.1,
+          "runtime_ms": 70.6,
+          "vs_baseline_distance_pct": 0.0,
+          "same_assignment_count_as_baseline": true
+        },
+        "savings": {
+          "method": "savings+local_search",
+          "assigned": 150,
+          "unassigned": 0,
+          "routes": 10,
+          "distance_km": 861.67,
+          "duration_h": 53.86,
+          "runtime_ms": 2198.8,
+          "vs_baseline_distance_pct": -28.6,
+          "same_assignment_count_as_baseline": false
+        },
+        "insertion": {
+          "method": "insertion+local_search",
+          "assigned": 150,
+          "unassigned": 0,
+          "routes": 10,
+          "distance_km": 926.99,
+          "duration_h": 56.83,
+          "runtime_ms": 3578.3,
+          "vs_baseline_distance_pct": -23.1,
+          "same_assignment_count_as_baseline": false
+        }
+      }
+    },
+    {
+      "jobs": 150,
+      "vehicles": 10,
+      "seed": 22,
+      "results": {
+        "nearest_neighbour": {
+          "method": "nearest_neighbour",
+          "assigned": 149,
+          "unassigned": 1,
+          "routes": 10,
+          "distance_km": 1168.95,
+          "duration_h": 67.66,
+          "runtime_ms": 61.5,
+          "vs_baseline_distance_pct": 0.0,
+          "same_assignment_count_as_baseline": true
+        },
+        "savings": {
+          "method": "savings+local_search",
+          "assigned": 149,
+          "unassigned": 1,
+          "routes": 10,
+          "distance_km": 943.38,
+          "duration_h": 57.41,
+          "runtime_ms": 2975.0,
+          "vs_baseline_distance_pct": -19.3,
+          "same_assignment_count_as_baseline": true
+        },
+        "insertion": {
+          "method": "insertion+local_search",
+          "assigned": 149,
+          "unassigned": 1,
+          "routes": 10,
+          "distance_km": 916.49,
+          "duration_h": 56.18,
+          "runtime_ms": 4053.7,
+          "vs_baseline_distance_pct": -21.6,
+          "same_assignment_count_as_baseline": true
+        }
+      }
+    },
+    {
+      "jobs": 150,
+      "vehicles": 10,
+      "seed": 33,
+      "results": {
+        "nearest_neighbour": {
+          "method": "nearest_neighbour",
+          "assigned": 148,
+          "unassigned": 2,
+          "routes": 10,
+          "distance_km": 1176.52,
+          "duration_h": 68.17,
+          "runtime_ms": 56.5,
+          "vs_baseline_distance_pct": 0.0,
+          "same_assignment_count_as_baseline": true
+        },
+        "savings": {
+          "method": "savings+local_search",
+          "assigned": 149,
+          "unassigned": 1,
+          "routes": 9,
+          "distance_km": 948.02,
+          "duration_h": 57.95,
+          "runtime_ms": 3815.4,
+          "vs_baseline_distance_pct": -19.4,
+          "same_assignment_count_as_baseline": false
+        },
+        "insertion": {
+          "method": "insertion+local_search",
+          "assigned": 149,
+          "unassigned": 1,
+          "routes": 10,
+          "distance_km": 958.13,
+          "duration_h": 58.41,
+          "runtime_ms": 5371.8,
+          "vs_baseline_distance_pct": -18.6,
+          "same_assignment_count_as_baseline": false
+        }
+      }
+    }
+  ]
+}

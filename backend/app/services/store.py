@@ -10,9 +10,6 @@ import threading
 from pathlib import Path
 from typing import Any, Optional
 
-import psycopg
-from psycopg.types.json import Jsonb
-
 from ..algorithms.graph import Graph
 from ..config import DEFAULT_SETTINGS
 from ..errors import ApiError
@@ -30,54 +27,17 @@ def build_graph(graph_data: dict) -> Graph:
     return g
 
 
-def _database_write(method):
-    """Run a Store mutation against the latest locked PostgreSQL state."""
-    def wrapped(self, *args, **kwargs):
-        if not self.database_url:
-            return method(self, *args, **kwargs)
-
-        with self.lock:
-            with psycopg.connect(self.database_url, connect_timeout=15) as conn:
-                row = conn.execute(
-                    "SELECT state FROM public.courier_app_state "
-                    "WHERE singleton = TRUE FOR UPDATE"
-                ).fetchone()
-                if row is None:
-                    raise RuntimeError("Courier application state row is missing")
-
-                self._state = row[0]
-                self._active_connection = conn
-                try:
-                    return method(self, *args, **kwargs)
-                finally:
-                    self._active_connection = None
-
-    wrapped.__name__ = method.__name__
-    wrapped.__doc__ = method.__doc__
-    return wrapped
-
-
 class Store:
-    """Holds the whole application state in ``state.json`` (atomic writes)."""
+    """Legacy JSON adapter used only by isolated compatibility tests."""
 
-    def __init__(self, path: Path, database_url: Optional[str] = None) -> None:
+    def __init__(self, path: Path) -> None:
         self.path = Path(path)
-        self.database_url = database_url
         self.lock = threading.RLock()
         self._state: dict[str, Any] = {}
-        self._active_connection = None
         self.load()
 
     @property
     def state(self) -> dict[str, Any]:
-        if self.database_url and self._active_connection is None:
-            with psycopg.connect(self.database_url, connect_timeout=15) as conn:
-                row = conn.execute(
-                    "SELECT state FROM public.courier_app_state WHERE singleton = TRUE"
-                ).fetchone()
-                if row is None:
-                    raise RuntimeError("Courier application state row is missing")
-                self._state = row[0]
         return self._state
 
     @state.setter
@@ -93,28 +53,6 @@ class Store:
 
     def load(self) -> None:
         with self.lock:
-            if self.database_url:
-                defaults = self._default_state()
-                with psycopg.connect(self.database_url, connect_timeout=15) as conn:
-                    conn.execute("""
-                        CREATE TABLE IF NOT EXISTS public.courier_app_state (
-                            singleton BOOLEAN PRIMARY KEY DEFAULT TRUE CHECK (singleton),
-                            state JSONB NOT NULL,
-                            version BIGINT NOT NULL DEFAULT 1,
-                            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-                        )
-                    """)
-                    conn.execute("""
-                        INSERT INTO public.courier_app_state (singleton, state)
-                        VALUES (TRUE, %s)
-                        ON CONFLICT (singleton) DO NOTHING
-                    """, (Jsonb(defaults),))
-                    row = conn.execute(
-                        "SELECT state FROM public.courier_app_state WHERE singleton = TRUE"
-                    ).fetchone()
-                    self._state = row[0]
-                return
-
             try:
                 self.state = json.loads(self.path.read_text(encoding="utf-8"))
                 for key, default in self._default_state().items():
@@ -125,28 +63,11 @@ class Store:
 
     def save(self) -> None:
         with self.lock:
-            if self.database_url:
-                if self._active_connection is not None:
-                    self._active_connection.execute("""
-                        UPDATE public.courier_app_state
-                        SET state = %s, version = version + 1, updated_at = NOW()
-                        WHERE singleton = TRUE
-                    """, (Jsonb(self._state),))
-                else:
-                    with psycopg.connect(self.database_url, connect_timeout=15) as conn:
-                        conn.execute("""
-                            UPDATE public.courier_app_state
-                            SET state = %s, version = version + 1, updated_at = NOW()
-                            WHERE singleton = TRUE
-                        """, (Jsonb(self._state),))
-                return
-
             self.path.parent.mkdir(parents=True, exist_ok=True)
             tmp = self.path.with_suffix(".tmp")
             tmp.write_text(json.dumps(self.state, indent=2), encoding="utf-8")
             os.replace(tmp, self.path)
 
-    @_database_write
     def reset_to_sample(self) -> None:
         with self.lock:
             self.state = self._default_state()
@@ -171,7 +92,6 @@ class Store:
         nums = [int(m.group(1)) for p in self.state["parcels"] if (m := re.fullmatch(r"PKG-(\d+)", p["id"]))]
         return f"PKG-{(max(nums) + 1 if nums else 1):04d}"
 
-    @_database_write
     def add_parcel(self, draft: ParcelDraft) -> dict:
         with self.lock:
             data = draft.model_dump()
@@ -184,7 +104,6 @@ class Store:
             self.save()
             return data
 
-    @_database_write
     def update_parcel(self, parcel_id: str, parcel: Parcel) -> dict:
         with self.lock:
             idx = self._index(parcel_id)
@@ -195,7 +114,6 @@ class Store:
             self.save()
             return data
 
-    @_database_write
     def delete_parcel(self, parcel_id: str) -> None:
         with self.lock:
             del self.state["parcels"][self._index(parcel_id)]
@@ -207,7 +125,6 @@ class Store:
                 return i
         raise ApiError(404, "parcel_not_found", f"Parcel '{parcel_id}' does not exist")
 
-    @_database_write
     def replace_parcels(self, parcels: list[dict]) -> None:
         with self.lock:
             self.state["parcels"] = parcels
@@ -222,7 +139,6 @@ class Store:
         with self.lock:
             return build_graph(self.state["graph"])
 
-    @_database_write
     def add_location(self, loc: Location) -> None:
         with self.lock:
             if loc.name in self.location_names():
@@ -230,7 +146,6 @@ class Store:
             self.state["graph"]["locations"].append(loc.model_dump())
             self.save()
 
-    @_database_write
     def remove_location(self, name: str) -> int:
         """Remove a location and its roads; returns how many parcels now point nowhere."""
         with self.lock:
@@ -244,7 +159,6 @@ class Store:
             self.save()
             return sum(1 for p in self.state["parcels"] if p["destination"] == name)
 
-    @_database_write
     def add_road(self, road: Road) -> None:
         with self.lock:
             trial = self.graph()
@@ -255,7 +169,6 @@ class Store:
             self.state["graph"]["roads"] = roads
             self.save()
 
-    @_database_write
     def remove_road(self, a: str, b: str) -> None:
         with self.lock:
             before = self.state["graph"]["roads"]
@@ -270,7 +183,6 @@ class Store:
         with self.lock:
             return dict(self.state["settings"])
 
-    @_database_write
     def update_settings(self, patch: dict) -> dict:
         with self.lock:
             if patch.get("depot") is not None and patch["depot"] not in self.location_names():
@@ -279,7 +191,6 @@ class Store:
             self.save()
             return dict(self.state["settings"])
 
-    @_database_write
     def set_result(self, key: str, value: Optional[dict]) -> None:
         with self.lock:
             self.state[key] = value
