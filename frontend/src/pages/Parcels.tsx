@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState, type FormEvent } from 'react';
 import { api, errorMessage, fieldErrors } from '../api';
-import { Button, Card, Empty, Field, Modal, Notice, PageHeader, PriorityBadge, StatusBadge } from '../components/ui';
+import { Button, Card, DownloadButton, Empty, Field, Modal, Notice, PageHeader, PriorityBadge, StatusBadge } from '../components/ui';
 import { Icon } from '../icons';
 import { fmt, fmtDate, PRIORITY_LABEL } from '../lib';
 import { useApp } from '../store';
@@ -66,8 +66,8 @@ export function Parcels() {
         actions={<>
           <Button icon="database" onClick={() => setDataset(true)}>Datasets</Button>
           <Button icon="upload" onClick={() => setImporting(true)}>Import</Button>
-          <a className="btn btn-secondary" href="/api/export/parcels.csv"><Icon name="download" />CSV</a>
-          <a className="btn btn-secondary" href="/api/export/parcels.json"><Icon name="download" />JSON</a>
+          <DownloadButton path="/api/export/parcels.csv" filename="parcels.csv">CSV</DownloadButton>
+          <DownloadButton path="/api/export/parcels.json" filename="parcels.json">JSON</DownloadButton>
           <Button variant="primary" icon="plus" onClick={() => setEditing({ parcel: null })}>Add parcel</Button>
         </>} />
       <Card pad={false}>
@@ -85,7 +85,7 @@ export function Parcels() {
             <option value="weight">Weight: heaviest</option><option value="value">Value: highest</option><option value="id">Parcel ID</option></select>
         </div>
         {shown.length === 0 ? <Empty icon="package" title={parcels.length ? 'No parcels match the filters' : 'No parcels yet'}>{parcels.length ? 'Clear a filter or search term.' : 'Add a parcel, import a file or generate a dataset.'}</Empty> : (
-          <div className="overflow-x-auto"><table className="tbl">
+          <div className="table-scroll" role="region" aria-label="Data table" tabIndex={0}><table className="tbl">
             <thead><tr><th>Parcel ID</th><th>Destination</th><th className="num">Weight (kg)</th><th>Priority</th><th>Deadline</th><th className="num">Value</th><th className="num">Weighted</th><th>Status</th><th /></tr></thead>
             <tbody>{shown.map((p) => (
               <tr key={p.id}>

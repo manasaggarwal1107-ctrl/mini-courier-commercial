@@ -1,5 +1,7 @@
 // Reusable interface primitives: buttons, cards, badges, form fields, modal, tabs, notices.
-import { useEffect, useId, type ButtonHTMLAttributes, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
+import type React from 'react';
+import { downloadFile, errorMessage } from '../api';
 import { Icon, type IconName } from '../icons';
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
@@ -7,7 +9,7 @@ type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
 export function Button({ variant = 'secondary', icon, busy, children, className = '', ...rest }:
   ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; icon?: IconName; busy?: boolean }) {
   return (
-    <button {...rest} disabled={rest.disabled || busy} className={`btn btn-${variant} ${className}`}>
+    <button type="button" {...rest} disabled={rest.disabled || busy} className={`btn btn-${variant} ${className}`}>
       {busy ? <Icon name="refresh" className="spin" /> : icon ? <Icon name={icon} /> : null}
       {children}
     </button>
@@ -62,10 +64,11 @@ export function Kpi({ label, value, sub, icon, tone }: { label: string; value: R
   );
 }
 
-export function Meter({ percent, tone = 'accent' }: { percent: number; tone?: 'accent' | 'warn' }) {
+export function Meter({ percent, tone = 'accent', label }: { percent: number; tone?: 'accent' | 'warn'; label?: string }) {
   const p = Math.max(0, Math.min(100, percent));
   return (
-    <div className="h-1.5 w-full overflow-hidden rounded-full bg-ink-700" role="progressbar" aria-valuenow={Math.round(p)} aria-valuemin={0} aria-valuemax={100}>
+    <div className="h-1.5 w-full overflow-hidden rounded-full bg-ink-700" role="progressbar" aria-label={label ?? 'Progress'}
+      aria-valuenow={Math.round(p)} aria-valuemin={0} aria-valuemax={100}>
       <div className={`h-full rounded-full transition-all duration-500 ${tone === 'warn' ? 'bg-warn' : 'bg-accent'}`} style={{ width: `${p}%` }} />
     </div>
   );
@@ -92,34 +95,183 @@ export function Notice({ tone = 'info', title, children }: { tone?: 'info' | 'wa
   );
 }
 
-export function Modal({ title, onClose, children, width = 'max-w-lg' }: { title: string; onClose: () => void; children: ReactNode; width?: string }) {
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+/** Traps Tab focus inside ``ref`` while mounted, closes on Escape and restores focus to the opener. */
+function useFocusTrap(ref: React.RefObject<HTMLElement | null>, onClose: () => void) {
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+    const opener = document.activeElement as HTMLElement | null;
+    const node = ref.current;
+    const first = node?.querySelector<HTMLElement>('[data-autofocus]') ?? node?.querySelector<HTMLElement>(FOCUSABLE);
+    (first ?? node)?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { e.stopPropagation(); onClose(); return; }
+      if (e.key !== 'Tab' || !node) return;
+      const items = [...node.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((el) => el.offsetParent !== null);
+      if (items.length === 0) { e.preventDefault(); return; }
+      const [a, b] = [items[0], items[items.length - 1]];
+      if (e.shiftKey && document.activeElement === a) { e.preventDefault(); b.focus(); }
+      else if (!e.shiftKey && document.activeElement === b) { e.preventDefault(); a.focus(); }
+    };
+    document.addEventListener('keydown', onKey);
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = prevOverflow;
+      opener?.focus?.();
+    };
+  }, [ref, onClose]);
+}
+
+/** Accessible modal dialog: labelled, focus-trapped, Escape/overlay close, focus restored on close. */
+export function Modal({ title, onClose, children, width = 'max-w-lg', description }:
+  { title: string; onClose: () => void; children: ReactNode; width?: string; description?: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const titleId = useId();
+  const descId = useId();
+  useFocusTrap(ref, onClose);
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/60 p-4 pt-[8vh] backdrop-blur-sm" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className={`card rise w-full ${width} p-0`} role="dialog" aria-modal="true" aria-label={title}>
+    <div className="overlay flex items-start justify-center overflow-y-auto p-4 pt-[8vh]"
+      onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div ref={ref} tabIndex={-1} className={`dialog rise w-full ${width}`} role="dialog" aria-modal="true"
+        aria-labelledby={titleId} aria-describedby={description ? descId : undefined}>
         <header className="flex items-center justify-between border-b border-line px-5 py-3.5">
-          <h2 className="text-[15px] font-semibold">{title}</h2>
-          <button className="btn btn-ghost !p-1.5" onClick={onClose} aria-label="Close"><Icon name="x" /></button>
+          <h2 id={titleId} className="text-[15px] font-semibold">{title}</h2>
+          <button className="btn btn-ghost !p-1.5" onClick={onClose} aria-label="Close dialog"><Icon name="x" /></button>
         </header>
+        {description && <p id={descId} className="px-5 pt-3 text-[13px] text-fg2">{description}</p>}
         <div className="p-5">{children}</div>
       </div>
     </div>
   );
 }
 
-export function Tabs<T extends string>({ tabs, value, onChange }: { tabs: { id: T; label: string }[]; value: T; onChange: (v: T) => void }) {
+/** Side drawer for detail views and filters (same accessibility contract as Modal). */
+export function Drawer({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const titleId = useId();
+  useFocusTrap(ref, onClose);
   return (
-    <div className="inline-flex gap-1 rounded-xl border border-line bg-ink-900/70 p-1" role="tablist">
-      {tabs.map((t) => (
-        <button key={t.id} role="tab" aria-selected={value === t.id} onClick={() => onChange(t.id)}
-          className={`rounded-lg px-3 py-1.5 text-[13px] font-medium transition-colors ${value === t.id ? 'bg-ink-600 text-fg shadow' : 'text-fg3 hover:text-fg'}`}>
+    <>
+      <div className="overlay" onMouseDown={onClose} aria-hidden="true" />
+      <div ref={ref} tabIndex={-1} className="drawer" role="dialog" aria-modal="true" aria-labelledby={titleId}>
+        <header className="sticky top-0 flex items-center justify-between border-b border-line bg-ink-850 px-5 py-3.5">
+          <h2 id={titleId} className="text-[15px] font-semibold">{title}</h2>
+          <button className="btn btn-ghost !p-1.5" onClick={onClose} aria-label="Close panel"><Icon name="x" /></button>
+        </header>
+        <div className="p-5">{children}</div>
+      </div>
+    </>
+  );
+}
+
+/** WAI-ARIA tabs: roving tabindex, Arrow/Home/End keys. Pass ``idBase`` to link panels via aria-controls. */
+export function Tabs<T extends string>({ tabs, value, onChange, label = 'Sections', idBase }:
+  { tabs: { id: T; label: string }[]; value: T; onChange: (v: T) => void; label?: string; idBase?: string }) {
+  const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  const move = (index: number) => {
+    const next = (index + tabs.length) % tabs.length;
+    onChange(tabs[next].id);
+    refs.current[next]?.focus();
+  };
+  return (
+    <div className="inline-flex max-w-full gap-1 overflow-x-auto rounded-lg border border-line bg-ink-900 p-1" role="tablist" aria-label={label}>
+      {tabs.map((t, i) => (
+        <button key={t.id} ref={(el) => { refs.current[i] = el; }} role="tab" id={idBase ? `${idBase}-tab-${t.id}` : undefined}
+          aria-controls={idBase ? `${idBase}-panel-${t.id}` : undefined}
+          aria-selected={value === t.id} tabIndex={value === t.id ? 0 : -1} onClick={() => onChange(t.id)}
+          onKeyDown={(e) => {
+            if (e.key === 'ArrowRight') { e.preventDefault(); move(i + 1); }
+            else if (e.key === 'ArrowLeft') { e.preventDefault(); move(i - 1); }
+            else if (e.key === 'Home') { e.preventDefault(); move(0); }
+            else if (e.key === 'End') { e.preventDefault(); move(tabs.length - 1); }
+          }}
+          className={`rounded-md px-3 py-1.5 text-[13px] font-medium transition-colors ${value === t.id ? 'bg-ink-600 text-fg' : 'text-fg3 hover:text-fg'}`}>
           {t.label}
         </button>
       ))}
+    </div>
+  );
+}
+
+/** Lightweight tooltip for icon-only controls; the text is also the accessible description. */
+export function Tooltip({ text, children }: { text: string; children: ReactNode }) {
+  const [shown, setShown] = useState(false);
+  const id = useId();
+  return (
+    <span className="relative inline-flex" onMouseEnter={() => setShown(true)} onMouseLeave={() => setShown(false)}
+      onFocus={() => setShown(true)} onBlur={() => setShown(false)} aria-describedby={id}>
+      {children}
+      <span id={id} role="tooltip" className={shown ? 'tooltip' : 'sr-only'}>{text}</span>
+    </span>
+  );
+}
+
+export function Skeleton({ rows = 3, label = 'Loading' }: { rows?: number; label?: string }) {
+  return (
+    <div role="status" aria-label={label} className="space-y-2 p-4">
+      {Array.from({ length: rows }, (_, i) => <div key={i} className="skeleton h-4" style={{ width: `${90 - i * 12}%` }} />)}
+      <span className="sr-only">{label}</span>
+    </div>
+  );
+}
+
+/** Accessible data table: caption, column headers with scope, keyboard-scrollable region, empty state. */
+export function DataTable<T>({ caption, columns, rows, rowKey, empty, captionHidden = false }: {
+  caption: string; rows: T[]; rowKey: (row: T) => string; empty?: ReactNode; captionHidden?: boolean;
+  columns: { key: string; header: string; render: (row: T) => ReactNode; numeric?: boolean }[];
+}) {
+  if (rows.length === 0) return <>{empty ?? <Empty icon="info" title="Nothing to show yet" />}</>;
+  return (
+    <div className="table-scroll" role="region" aria-label={caption} tabIndex={0}>
+      <table className="tbl">
+        <caption className={captionHidden ? 'sr-only' : undefined}>{caption}</caption>
+        <thead><tr>{columns.map((c) => <th key={c.key} scope="col" className={c.numeric ? 'num' : undefined}>{c.header}</th>)}</tr></thead>
+        <tbody>{rows.map((r) => (
+          <tr key={rowKey(r)}>{columns.map((c) => <td key={c.key} className={c.numeric ? 'num' : undefined}>{c.render(r)}</td>)}</tr>
+        ))}</tbody>
+      </table>
+    </div>
+  );
+}
+
+export function Breadcrumbs({ items }: { items: { label: string; href?: string }[] }) {
+  return (
+    <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-[13px] text-fg3">
+      <ol className="flex min-w-0 items-center gap-1.5">
+        {items.map((item, i) => (
+          <li key={`${item.label}-${i}`} className="flex min-w-0 items-center gap-1.5">
+            {i > 0 && <span aria-hidden="true">/</span>}
+            {item.href && i < items.length - 1
+              ? <a className="truncate hover:text-fg" href={item.href}>{item.label}</a>
+              : <span className="truncate text-fg" aria-current={i === items.length - 1 ? 'page' : undefined}>{item.label}</span>}
+          </li>
+        ))}
+      </ol>
+    </nav>
+  );
+}
+
+/** Network status for screens used on unreliable mobile connections. */
+export function useOnline(): boolean {
+  const [online, setOnline] = useState(typeof navigator === 'undefined' ? true : navigator.onLine);
+  useEffect(() => {
+    const on = () => setOnline(true), off = () => setOnline(false);
+    window.addEventListener('online', on); window.addEventListener('offline', off);
+    return () => { window.removeEventListener('online', on); window.removeEventListener('offline', off); };
+  }, []);
+  return online;
+}
+
+export function ConnectionBanner({ pending = 0 }: { pending?: number }) {
+  const online = useOnline();
+  if (online && pending === 0) return null;
+  return (
+    <div className="connection-banner" role="status" aria-live="polite">
+      <span className="status-dot" aria-hidden="true" />
+      {online ? `Back online - ${pending} queued update${pending === 1 ? '' : 's'} waiting to sync`
+        : `You are offline${pending ? ` - ${pending} update${pending === 1 ? '' : 's'} queued on this device` : ''}. Changes sync when the connection returns.`}
     </div>
   );
 }
@@ -150,4 +302,19 @@ export function PriorityBadge({ p }: { p: number }) {
 export function StatusBadge({ status }: { status: string }) {
   const tone: Tone = status === 'pending' ? 'info' : status === 'delivered' ? 'good' : 'neutral';
   return <Badge tone={tone}>{status}</Badge>;
+}
+
+/** Authenticated download (session cookie + organization header), with inline error feedback. */
+export function DownloadButton({ path, filename, children, disabled }: { path: string; filename: string; children: ReactNode; disabled?: boolean }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <span className="inline-flex flex-col">
+      <Button icon="download" busy={busy} disabled={disabled} onClick={async () => {
+        setBusy(true); setError(null);
+        try { await downloadFile(path, filename); } catch (e) { setError(errorMessage(e)); } finally { setBusy(false); }
+      }}>{children}</Button>
+      {error && <span className="mt-1 text-xs text-bad" role="alert">{error}</span>}
+    </span>
+  );
 }

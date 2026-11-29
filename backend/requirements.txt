@@ -1,7 +1,1 @@
-# Runtime
-starlette>=0.40
-uvicorn>=0.30
-pydantic>=2.6
-reportlab>=4.0
-matplotlib>=3.8
-psycopg[binary]>=3.2,<4
+-r requirements-runtime.lock

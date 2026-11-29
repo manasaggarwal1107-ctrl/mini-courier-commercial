@@ -1,0 +1,1 @@
+import{a,b,c,d,e,f}from"./chunk-RVIRHWQL.js";import"./chunk-W5UVPFXZ.js";import"./chunk-GCKN2OUU.js";import"./chunk-QSR6RQSS.js";import"./chunk-ACA2H4U2.js";export{d as PACKAGE_TYPES,c as PRIORITIES,b as SERVICE_TYPES,a as SHIPMENT_STATUSES,e as ShipmentsPage,f as parcelBody};

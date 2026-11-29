@@ -13,20 +13,26 @@ param([int]$Port = 8000, [switch]$Rebuild, [switch]$NoBrowser)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $backend = Join-Path $root 'backend'
-$venv = Join-Path $backend '.venv'
+$venv = Join-Path $root '.venv'
 $py = Join-Path $venv 'Scripts\python.exe'
 
 function Test-Py([string]$exe, [string[]]$pre) {
     try {
         $v = & $exe @pre --version 2>&1 | Out-String
-        return ($v -match 'Python 3\.(\d+)' -and [int]$Matches[1] -ge 10)
+        if ($v -match 'Python (\d+)\.(\d+)') {
+            return ([int]$Matches[1] -eq 3 -and [int]$Matches[2] -ge 12 -and [int]$Matches[2] -lt 15)
+        }
+        return $false
     } catch { return $false }
 }
 function Get-PythonCommand {
-    if (Test-Py 'py' @('-3')) { return @('py', '-3') }
+    foreach ($version in @('3.12', '3.13', '3.14')) {
+        $selector = "-$version"
+        if (Test-Py 'py' @($selector)) { return @('py', $selector) }
+    }
     if (Test-Py 'python' @()) { return @('python') }
     if (Test-Py 'python3' @()) { return @('python3') }
-    throw 'Python 3.10 or newer was not found. Install it from https://www.python.org/downloads/ (tick "Add python.exe to PATH").'
+    throw 'Python 3.12, 3.13 or 3.14 was not found. Python 3.12 is preferred. Install a supported version from python.org.'
 }
 
 if (-not (Test-Path $py)) {
@@ -38,13 +44,18 @@ if (-not (Test-Path $py)) {
     if ($LASTEXITCODE -ne 0) { throw 'Could not create the virtual environment.' }
 }
 $stamp = Join-Path $venv '.deps-installed'
-$req = Join-Path $backend 'requirements.txt'
+$req = Join-Path $backend 'requirements-runtime.lock'
 if (-not (Test-Path $stamp) -or (Get-Item $req).LastWriteTime -gt (Get-Item $stamp).LastWriteTime) {
     Write-Host 'Installing Python packages...' -ForegroundColor Cyan
     & $py -m pip install --disable-pip-version-check -r $req
     if ($LASTEXITCODE -ne 0) { throw 'pip install failed. Check your internet connection.' }
     New-Item -ItemType File -Force $stamp | Out-Null
 }
+
+$envLoader = Join-Path $root 'scripts\load-dev-env.ps1'
+. $envLoader
+if (-not $env:COURIER_DATABASE_URL) { throw 'COURIER_DATABASE_URL is missing from local .env.' }
+if (-not $env:APP_ENV) { $env:APP_ENV = 'development' }
 
 $dist = Join-Path $root 'frontend\dist\index.html'
 if ($Rebuild -or -not (Test-Path $dist)) {

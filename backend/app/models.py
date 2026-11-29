@@ -86,6 +86,12 @@ class ParcelDraft(Parcel):
     id: str = Field(default="", max_length=40)
 
 
+class ParcelPageQuery(BaseModel):
+    limit: int = Field(default=100, ge=1, le=500)
+    offset: int = Field(default=0, ge=0)
+    status: Optional[Status] = None
+
+
 class Location(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
     name: str = Field(min_length=1, max_length=60)

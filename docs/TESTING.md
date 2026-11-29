@@ -1,5 +1,7 @@
 # Test-Case Documentation
 
+> **Historical document.** The results below are the original capstone baseline (128 tests). Current executed results and commands live in [`development/TEST_BASELINE.md`](development/TEST_BASELINE.md); the algorithm/pipeline/legacy-API tests listed here are still part of the suite unchanged.
+
 ## Results (actually executed)
 
 `cd backend && python3 -m pytest -q` on Linux, Python 3.13.18, pytest 9.1.1:

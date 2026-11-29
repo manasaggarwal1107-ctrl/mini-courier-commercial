@@ -23,9 +23,17 @@ export function Knapsack() {
     catch (e) { setError(errorMessage(e)); }
     finally { setBusy(false); }
   }, []);
-  useEffect(() => { void run(String(state!.settings.capacity)); }, [run, state]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // A new organization has no road network yet, so the configured depot cannot be resolved; that is a
+  // setup state, not an error (previously the page was replaced by a bare 422 alert).
+  const depotKnown = state!.graph.locations.some((l) => l.name === state!.settings.depot);
+  useEffect(() => { if (depotKnown) void run(String(state!.settings.capacity)); }, [run, state, depotKnown]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const header = <PageHeader title="Load planning - 0/1 Knapsack" subtitle="Choose the parcels that maximise total priority-weighted value without exceeding the vehicle capacity." />;
 
-  if (!res) return error ? <Notice tone="bad" title="Load planning failed">{error}</Notice> : <Spinner label="Solving knapsack" />;
+  if (!depotKnown) return (<>{header}<Empty icon="network" title="Set up the road network first">
+    The depot "{state!.settings.depot}" is not in this organization's road network yet. Add locations and roads under{' '}
+    <a className="text-accent underline" href="#/network">Road network</a>, or load the sample network on{' '}
+    <a className="text-accent underline" href="#/parcels">Planning parcels</a> (restore sample data).</Empty></>);
+  if (!res) return error ? <>{header}<Notice tone="bad" title="Load planning failed">{error}</Notice></> : <Spinner label="Solving knapsack" />;
   const dp = res.dp;
 
   return (

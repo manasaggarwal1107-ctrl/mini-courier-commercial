@@ -1,0 +1,12 @@
+{
+  "name": "Mini Courier",
+  "short_name": "Courier",
+  "description": "Delivery operations, courier runs and customer shipment tracking",
+  "start_url": "/#/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#070c18",
+  "theme_color": "#070c18",
+  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}
