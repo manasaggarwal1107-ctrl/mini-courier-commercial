@@ -13,7 +13,7 @@ export interface UserInfo {
 export interface CustomerAccountRef { organization: { id: string; name: string }; customer: { id: string; name: string; status: string }; role: string }
 export interface Me {
   user: UserInfo; memberships: Membership[]; customer_accounts?: CustomerAccountRef[]; csrf_token: string;
-  email_delivery: 'configured' | 'not_configured';
+  email_delivery: 'configured' | 'dev_outbox' | 'not_configured';
 }
 
 export interface Organization extends OrgSummary {

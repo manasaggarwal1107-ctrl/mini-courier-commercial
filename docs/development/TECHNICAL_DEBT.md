@@ -4,8 +4,8 @@ Priority reflects product risk, not effort.
 
 | Priority | Finding | Impact / planned resolution |
 |---|---|---|
-| High | CI defined but never executed | First authorised push; fix Linux/browser differences |
-| High | All work since Phase 02 is uncommitted in one working tree | Owner to authorise commits (suggest one commit per wave) and the first push |
+| Resolved | CI defined but never executed | Executed and passing on GitHub since 2026-11-29 (3 runs, all jobs green) |
+| Resolved | All work since Phase 02 was uncommitted | Committed as `98fd359`, merged into `main` via PR #1 (`f1fbc59`) |
 | High | Academic remote configured; history shared with the academic repo; branding/provenance decision pending | Owner decision before any publication |
 | High | No production environment, providers, monitoring or PITR backups | See `PRODUCTION_READINESS.md` |
 | Medium | Local dev `.env` still points the app at the superuser `courier_dev` (RLS bypassed in dev; startup warns) | Create a dev runtime role (`db_roles.py create`) and switch `COURIER_DATABASE_URL`; keep `COURIER_MIGRATION_DATABASE_URL` for Alembic |
@@ -35,7 +35,7 @@ Priority reflects product risk, not effort.
 | Finding | Disposition | Evidence |
 |---|---|---|
 | API key could call `/leave` (any scope) | Explicit fail-closed route contract; keys only on opted-in routes | `test_api_key_authorization.py` |
-| CI port 55433 assumption | `POSTGRES_PORT`-aware guard; CI sets 5432 | `test_ci_configuration.py` (CI itself never run) |
+| CI port 55433 assumption | `POSTGRES_PORT`-aware guard; CI sets 5432 | `test_ci_configuration.py`; CI passed on GitHub with port 5432 |
 | Worker lacked startup checks; post-hoc timeout duplicated side effects | Preflight (exit 3, nothing claimed); statement/lock timeouts; overruns logged only | `test_worker_preflight.py` |
 | Offline queue turned 401 into dismiss-only conflicts; retries after lost responses refused; mid-flight re-queue lost key and location | Error classes, auth pause/resume, backoff, retryable conflicts; transport-independent idempotency fingerprint | `queue-recovery.test.ts`, `test_offline_sync_recovery.py`, browser scenario |
 | Suspended/past-due orgs could reactivate by choosing a plan; rollover never ran; no re-check; no lock | Refusal, lazy locked rollover with re-check and audit | `test_subscription_safeguards.py` |

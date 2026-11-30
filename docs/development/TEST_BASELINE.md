@@ -1,22 +1,22 @@
 # Test Baseline — after the remediation wave and full-system audit
 
-Updated 2026-11-29. Runtime: Python 3.13.7, Node 24.22.2, PostgreSQL 17 (Docker Compose, loopback 55433), Playwright 1.65.1 (Chromium, Firefox, WebKit); Windows 11. Every number below comes from an executed run on the final code (JUnit XML or runner output).
+Updated 2026-11-30 (zero-budget work: +19 backend tests for the development outbox, hosted-environment fail-closed and graceful worker stop). Runtime: Python 3.13.7, Node 24.22.2, PostgreSQL 17 (Docker Compose, loopback 55433), Playwright 1.65.1 (Chromium, Firefox, WebKit); Windows 11. Every number below comes from an executed run on the final code (JUnit XML or runner output).
 
 ## Executed results
 
 | Gate | Command (repository root) | Result |
 |---|---|---|
-| Backend on PostgreSQL, **as the least-privilege runtime role** (authoritative) | `powershell -File scripts\run-postgres-tests.ps1` | **439 tests: 439 passed, 0 failed, 0 errors, 0 skipped**, 167 s |
-| Backend on SQLite (regression) | `powershell -File run-tests.ps1` (`pytest backend/tests --basetemp=…`) | **439 collected: 412 passed, 27 skipped (PostgreSQL-only), 0 failed** |
+| Backend on PostgreSQL, **as the least-privilege runtime role** (authoritative) | `powershell -File scripts\run-postgres-tests.ps1` | **458 tests: 458 passed, 0 failed, 0 errors, 0 skipped**, 165 s (2026-11-30) |
+| Backend on SQLite (regression) | `powershell -File run-tests.ps1` (`pytest backend/tests --basetemp=…`) | **458 collected: 430 passed, 28 skipped (PostgreSQL-only), 0 failed** (2026-11-30) |
 | Frontend type check (app + tests) | `cd frontend; npm run typecheck` | pass |
 | Frontend unit/component tests | `cd frontend; npm run test:unit` | **24 passed, 0 failed** (8 queue, 8 queue-recovery, 8 component/ARIA) |
 | Frontend production build | `cd frontend; npm run build` | pass (initial `app.js` 222 KB) |
-| Browser matrix incl. axe and role walkthrough | `powershell -File scripts\run-e2e.ps1` | **47 passed, 0 failed**: Chromium 13, Firefox 13, WebKit 13, Pixel 7 4, iPhone 14 4 |
+| Browser matrix incl. axe and role walkthrough | `powershell -File scripts\run-e2e.ps1` | **47 passed, 0 failed** (re-run 2026-11-30): Chromium 13, Firefox 13, WebKit 13, Pixel 7 4, iPhone 14 4 |
 | AI evaluation (synthetic) | `.venv\Scripts\python.exe scripts\evaluate_ai.py` | gates pass |
 | Backup/restore drill | `scripts\backup_restore_drill.py` | **PASSED** at `20261129_0011`: 65 tables / 172 rows, 0 mismatches, 6 SECURITY DEFINER functions, restore+verify 1.57 s |
 | Dependency audits | `python -m pip_audit -r backend\requirements.lock`; `npm audit` | no known vulnerabilities / 0 vulnerabilities |
 | Academic algorithms unchanged | `git diff backend/app/algorithms` | 0 lines |
-| CI workflow | `.github/workflows/ci.yml` | **defined, NOT executed on GitHub** (port handling validated by `test_ci_configuration.py`) |
+| CI workflow | `.github/workflows/ci.yml` | **executed on GitHub and passed** (runs 46288372977, 46290085173, 46290120915; backend, frontend and browser jobs) |
 
 History: takeover baseline 325 (owner role) → final wave 392 → remediation + audit 439 (PostgreSQL, restricted role).
 

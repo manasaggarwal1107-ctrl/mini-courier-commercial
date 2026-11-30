@@ -3,6 +3,7 @@
     python scripts/run_worker.py --once          # one pass, then exit
     python scripts/run_worker.py --interval 10   # poll until SIGTERM/SIGINT
     python scripts/run_worker.py --health        # exit 0 if the heartbeat is fresh and the queue healthy
+    python scripts/run_worker.py --stop-file F   # also stop gracefully when file F appears (Windows has no SIGTERM)
 
 Reliability (Phase 12):
 * SIGTERM / SIGINT stop the loop gracefully: the current job finishes, jobs
@@ -69,6 +70,8 @@ def main() -> int:
     parser.add_argument("--interval", type=float, default=10.0)
     parser.add_argument("--health", action="store_true")
     parser.add_argument("--max-heartbeat-age", type=float, default=120.0)
+    parser.add_argument("--stop-file", type=Path, default=None,
+                        help="stop gracefully when this file exists (used by scripts/worker-supervisor.ps1)")
     args = parser.parse_args()
     if args.health:
         return health(args.max_heartbeat_age)
@@ -96,8 +99,14 @@ def main() -> int:
         return 3                      # nothing was claimed; supervisors should alert, not hot-loop
     log.info("worker preflight passed", extra={"facts": check.facts})
     sessions = build_session_factory(engine)
-    mailer = build_mailer(settings.smtp)
+    mailer = build_mailer(settings.smtp, dev_outbox_dir=settings.dev_outbox_dir)
     stop = {"requested": False}
+
+    def stopping() -> bool:
+        if not stop["requested"] and args.stop_file is not None and args.stop_file.exists():
+            stop["requested"] = True
+            log.info("shutdown requested", extra={"signal": "stop-file"})
+        return stop["requested"]
 
     def request_stop(signum, _frame):
         stop["requested"] = True
@@ -106,10 +115,10 @@ def main() -> int:
     if hasattr(signal, "SIGTERM"):
         signal.signal(signal.SIGTERM, request_stop)
     try:
-        while not stop["requested"]:
+        while not stopping():
             try:
                 counts = run_once(sessions, mailer, base_url=settings.public_base_url or "",
-                                  should_stop=lambda: stop["requested"])
+                                  should_stop=stopping)
                 queue = queue_health(sessions)
                 log.info("worker pass", extra={"counts": counts, "queue": queue})
                 HEARTBEAT.write_text(json.dumps({"ts": time.time(), "counts": counts, "queue": queue}))
@@ -118,7 +127,7 @@ def main() -> int:
             if args.once:
                 return 0
             deadline = time.monotonic() + args.interval
-            while not stop["requested"] and time.monotonic() < deadline:
+            while not stopping() and time.monotonic() < deadline:
                 time.sleep(0.2)
         log.info("worker stopped gracefully")
         return 0

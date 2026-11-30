@@ -62,3 +62,6 @@ backend/.pytest-temp-sqlite/
 *.dump
 *.pem
 *.key
+
+# Local zero-budget environment (scripts/local-*.ps1): PID files, logs, heartbeat, dev email outbox, backups
+.local-run/

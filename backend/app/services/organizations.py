@@ -17,7 +17,7 @@ from ..db.identity import (AuditEvent, Organization, OrganizationInvitation, Org
 from ..errors import ApiError
 from ..schemas.identity import (InvitationCreate, MembershipUpdate, OrganizationCreate, OrganizationStatusUpdate,
                                 OrganizationUpdate, TokenRequest)
-from .email import OutboundEmail
+from .email import OutboundEmail, delivery_result
 from .identity import membership_dict, revoke_sessions
 
 INVITATION_TTL = timedelta(days=7)
@@ -249,10 +249,13 @@ def create_invitation(ctx: Ctx) -> Result:
         body=f"You have been invited to join {ctx.organization.name} as {ROLE_LABELS[req.role]}.\n\n"
              f"Accept: {base}{accept_path}\n\nThe invitation expires in 7 days.")) if ctx.services.mailer.configured else False
     ctx.audit("invitation.created", target_type="invitation", target_id=inv.id, email=req.email, role=req.role.value)
-    # The one-time link is returned once to the inviting administrator so onboarding
-    # works without SMTP; only its hash is stored.
-    return Result({"invitation": _invitation_dict(inv), "accept_path": accept_path,
-                   "email_delivery": "sent" if delivered else "not_configured"}, 201)
+    # Only its hash is stored. The one-time link is returned to the inviting administrator
+    # ONLY when this server has no mail transport at all (development/test without SMTP;
+    # production refuses to start without SMTP), so local onboarding still works.
+    body = {"invitation": _invitation_dict(inv), "email_delivery": delivery_result(ctx.services.mailer, delivered)}
+    if not ctx.services.mailer.configured:
+        body["accept_path"] = accept_path
+    return Result(body, 201)
 
 
 def revoke_invitation(ctx: Ctx) -> dict[str, Any]:

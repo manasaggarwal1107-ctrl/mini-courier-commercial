@@ -193,7 +193,7 @@ def create_app(data_dir: Optional[Path] = None, frontend_dist: Optional[Path] = 
                                 tokens=TokenService(app_settings.auth_secret, app_settings.access_token_minutes,
                                                     app_settings.auth_previous_secrets),
                                 limiter=DatabaseRateLimiter(sessions) if backend == "database" else RateLimiter(),
-                                mailer=mailer or build_mailer(app_settings.smtp),
+                                mailer=mailer or build_mailer(app_settings.smtp, dev_outbox_dir=app_settings.dev_outbox_dir),
                                 storage=build_storage(app_settings.environment, app_settings.object_storage,
                                                       app_settings.object_storage_dir))
         except ValueError as exc:

@@ -39,7 +39,7 @@ Updated 2026-11-29 (end of the final wave). Legend: **COMPLETE** (implemented + 
 |---|---|
 | Fail-closed production configuration | COMPLETE |
 | Deployment architecture | COMPLETE as a design; provider selection OWNER DECISION |
-| CI workflow (PostgreSQL as restricted role, SQLite, typecheck, unit, build, audits, 3-browser Playwright + axe) | INCOMPLETE — written, **never executed** (needs an authorised push) |
+| CI workflow (PostgreSQL as restricted role, SQLite, typecheck, unit, build, audits, 3-browser Playwright + axe) | COMPLETE — executed on GitHub and passing (runs 46288372977, 46290085173, 46290120915 on 2026-11-29) |
 | Migrations never automatic; reversible; owner-role only | COMPLETE |
 | Object storage (S3-compatible adapter) | EXTERNAL PROVIDER — adapter not verified against a live bucket |
 | SMTP | EXTERNAL PROVIDER — untested against a real relay |

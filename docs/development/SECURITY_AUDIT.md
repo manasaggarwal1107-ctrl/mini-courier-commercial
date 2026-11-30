@@ -49,7 +49,7 @@ Open findings below remain valid unless listed as fixed above.
 | LOW | Fixed-window limiter allows up to 2x the limit across a window boundary | Accepted; sliding window if abuse is observed |
 | LOW | Registration reveals whether an email exists | Accepted trade-off (rate limited) |
 | LOW | Webhook signing key falls back to an ephemeral per-process key outside production | Production requires `COURIER_WEBHOOK_SIGNING_KEY` (startup check) |
-| INFO | CI has never executed (no authorised push) | Run after owner authorisation |
+| INFO | CI executed on GitHub (2026-11-29) | Passed: runs 46288372977, 46290085173, 46290120915 |
 
 ## Secret handling
 

@@ -46,6 +46,7 @@ class AppSettings:
     session_days: int = 14
     public_base_url: Optional[str] = None
     smtp: Optional[SmtpSettings] = None
+    dev_outbox_dir: Optional[str] = None          # development only: write emails to local .eml files
     rate_limit_backend: Optional[str] = None      # memory | database (default: memory in test, else database)
     object_storage: Optional[str] = None          # local_dev | none (default: local_dev in development/test)
     object_storage_dir: Optional[str] = None
@@ -74,9 +75,16 @@ class AppSettings:
 
     @classmethod
     def from_env(cls) -> "AppSettings":
-        environment = os.getenv("APP_ENV", "development").strip().lower()
+        # A hosted deployment must never fall back to development semantics (non-Secure cookies,
+        # ephemeral keys, no fail-closed production checks) just because APP_ENV was not set.
+        # Vercel exposes VERCEL_ENV=production|preview on deployments (development under `vercel dev`).
+        hosted = (os.getenv("VERCEL_ENV") or "").strip().lower()
+        hosted = hosted if hosted in {"production", "preview"} else ""
+        environment = (os.getenv("APP_ENV") or hosted or "development").strip().lower()
         if environment not in _ENVIRONMENTS:
             raise ValueError("APP_ENV must be development, test, preview, or production")
+        if hosted and environment in {"development", "test"}:
+            raise ValueError(f"APP_ENV={environment} is not allowed on a hosted {hosted} deployment (VERCEL_ENV)")
         # Deliberately do not fall back to the generic DATABASE_URL: that may be a
         # platform/production credential inherited by a local process.
         database_url = os.getenv("COURIER_DATABASE_URL") or None
@@ -101,7 +109,10 @@ class AppSettings:
                                 password=os.getenv("COURIER_SMTP_PASSWORD") or None,
                                 sender=os.getenv("COURIER_SMTP_SENDER", "no-reply@localhost"),
                                 use_tls=os.getenv("COURIER_SMTP_TLS", "true").lower() != "false")
-        return cls(environment=environment, database_url=database_url, auth_secret=secret,
+        dev_outbox = os.getenv("COURIER_DEV_OUTBOX_DIR") or None
+        if dev_outbox and environment != "development":
+            raise ValueError("COURIER_DEV_OUTBOX_DIR is only allowed when APP_ENV=development")
+        return cls(environment=environment, database_url=database_url, auth_secret=secret, dev_outbox_dir=dev_outbox,
                    auth_secret_ephemeral=ephemeral, auth_previous_secrets=previous, public_base_url=os.getenv("COURIER_PUBLIC_BASE_URL") or None,
                    smtp=smtp, rate_limit_backend=os.getenv("COURIER_RATE_LIMIT_BACKEND") or None,
                    object_storage=os.getenv("COURIER_OBJECT_STORAGE") or None,

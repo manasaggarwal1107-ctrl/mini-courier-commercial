@@ -3,11 +3,24 @@ from __future__ import annotations
 
 import uuid
 from typing import Any
+import re
 
 from starlette.testclient import TestClient
 
 ADDRESS = {"contact_name": "Asha Rao", "phone": "+91 98100 00000", "line1": "12 MG Road", "city": "Gurugram",
            "region": "Haryana", "postal_code": "122001", "country_code": "IN"}
+
+
+def invitation_token(app, response) -> str:
+    """One-time invitation token: from the captured email when mail is configured (the
+    response then carries no token), or from ``accept_path`` when the server has no mailer."""
+    data = response.json()
+    if "accept_path" in data:
+        return data["accept_path"].split("token=")[1]
+    outbox = app.state.services.mailer.outbox
+    email = data["invitation"]["email"]
+    body = next(m.body for m in reversed(outbox) if m.to == email)
+    return re.search(r"token=([A-Za-z0-9_\-]+)", body).group(1)
 
 
 def shipment_payload(**overrides: Any) -> dict[str, Any]:
@@ -89,7 +102,7 @@ class ApiUser:
         """Invite ``other`` (already registered) into this user's org with ``role``; return membership id."""
         r = self.post(f"{self.org}/invitations", {"email": other.email, "role": role})
         assert r.status_code == 201, r.text
-        token = r.json()["accept_path"].split("token=")[1]
+        token = invitation_token(self.client.app, r)
         accepted = other.post("/api/v1/invitations/accept", {"token": token})
         assert accepted.status_code == 200, accepted.text
         other.org_id = self.org_id
@@ -177,7 +190,7 @@ def portal_user(owner: "ApiUser", make_user, customer_id: str, role: str = "cust
     person = make_user(None)
     r = owner.post(f"{owner.org}/customers/{customer_id}/invitations", {"email": person.email, "role": role})
     assert r.status_code == 201, r.text
-    token = r.json()["accept_path"].split("token=")[1]
+    token = invitation_token(owner.client.app, r)
     accepted = person.post("/api/v1/portal/invitations/accept", {"token": token})
     assert accepted.status_code == 200, accepted.text
     person.portal = f"/api/v1/portal/{owner.org_id}"

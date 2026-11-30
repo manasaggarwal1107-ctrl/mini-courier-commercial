@@ -16,6 +16,7 @@ from app.core.security import DatabaseRateLimiter, TokenService, key_id
 from app.core.storage import (LocalDevObjectStorage, S3CompatibleObjectStorage, S3Config,
                               UnconfiguredObjectStorage, build_storage)
 from app.errors import ApiError
+from api_support import invitation_token
 
 OLD, NEW = "o" * 40, "n" * 40
 
@@ -76,7 +77,7 @@ def test_invitations_require_verified_email_when_configured(make_user, app):
     try:
         owner = make_user("Verify Org")
         invitee = make_user(None)
-        token = owner.post(f"{owner.org}/invitations", {"email": invitee.email, "role": "viewer"}).json()["accept_path"].split("token=")[1]
+        token = invitation_token(app, owner.post(f"{owner.org}/invitations", {"email": invitee.email, "role": "viewer"}))
         r = invitee.post("/api/v1/invitations/accept", {"token": token})
         assert r.status_code == 403 and r.json()["error"]["code"] == "email_not_verified"
     finally:
