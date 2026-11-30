@@ -5,7 +5,7 @@ from datetime import date
 from sqlalchemy import select
 
 from app.db.tenancy import tenant_sessionmaker
-from api_support import EXPRESS_TOTAL, portal_user, setup_billing, shipment_payload
+from api_support import EXPRESS_TOTAL, portal_user, setup_billing, shipment_payload, invitation_token
 
 
 def _org_with_customer(make_user):
@@ -25,7 +25,7 @@ def test_invitation_links_login_to_customer_and_me_reports_it(make_user):
     # Invitation tokens are single-use and email-bound.
     stranger = make_user(None)
     r = owner.post(f"{owner.org}/customers/{cid}/invitations", {"email": "someone@example.com"})
-    token = r.json()["accept_path"].split("token=")[1]
+    token = invitation_token(owner.client.app, r)
     assert stranger.post("/api/v1/portal/invitations/accept", {"token": token}).status_code == 400
 
 

@@ -100,6 +100,7 @@ export function ForgotPasswordPage() {
         <div className="space-y-3">
           <Notice tone="good">{result.message}</Notice>
           {result.email_delivery === 'not_configured' && <Notice tone="warn" title="Email delivery is not configured">This deployment has no SMTP server configured, so reset emails cannot be sent. Ask your administrator.</Notice>}
+          {result.email_delivery === 'dev_outbox' && <Notice tone="info" title="Local development outbox">This development server does not send email. If the account exists, the reset link was written to the local outbox folder.</Notice>}
           <a className="text-[13px] text-accent hover:underline" href="#/login">Back to sign in</a>
         </div>
       ) : (

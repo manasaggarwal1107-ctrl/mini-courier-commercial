@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import pytest
+from api_support import invitation_token
 
 from app.core.permissions import (ROLE_PERMISSIONS, Permission, Role, can_assign_role, can_manage_member,
                                   permissions_for)
@@ -72,7 +73,8 @@ def test_invitation_rules(make_user, app):
     stranger = make_user(None)
     r = owner.post(f"{owner.org}/invitations", {"email": invitee.email, "role": "operations_manager"})
     assert r.status_code == 201
-    token = r.json()["accept_path"].split("token=")[1]
+    assert "accept_path" not in r.json() and r.json()["email_delivery"] == "sent"   # emailed, not returned
+    token = invitation_token(app, r)
     listed = owner.get(f"{owner.org}/invitations").json()["items"]
     assert listed[0]["state"] == "pending" and "token" not in str(listed)
     # A different account cannot use someone else's invitation.

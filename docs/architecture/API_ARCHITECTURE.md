@@ -39,7 +39,7 @@ Schema head `20261129_0010`. 169 `/api/v1` commercial routes (up from 136) plus 
 | GET | `/{org_id}/members?status=active\|revoked` | members.view |
 | PATCH / DELETE | `/{org_id}/members/{membership_id}` | members.manage + escalation rules |
 | POST | `/{org_id}/leave` | member (not last owner) |
-| GET / POST | `/{org_id}/invitations` | members.manage (POST returns one-time `accept_path`) |
+| GET / POST | `/{org_id}/invitations` | members.manage (POST returns `email_delivery`: `sent`, `dev_outbox`, `failed` or `not_configured`; the one-time `accept_path` is returned **only** when the server has no mailer at all, which production never allows) |
 | DELETE | `/{org_id}/invitations/{invitation_id}` | members.manage |
 | GET | `/{org_id}/audit-events` | organization.manage |
 

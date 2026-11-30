@@ -15,7 +15,7 @@ from ..db.identity import User
 from ..errors import ApiError
 from ..repositories.tenant import TenantRepository
 from ..schemas.customers import CustomerIn, CustomerInvite, CustomerUpdate
-from .email import OutboundEmail
+from .email import OutboundEmail, delivery_result
 
 INVITATION_TTL = timedelta(days=7)
 
@@ -143,9 +143,11 @@ def invite_portal_user(ctx: Ctx) -> Result:
         body=f"{ctx.organization.name} invited you to its customer portal for {c.name}.\n\n"  # type: ignore[union-attr]
              f"Accept: {base}{accept_path}\n\nThe invitation expires in 7 days.")) if mailer.configured else False
     ctx.audit("customer.invitation_created", target_type="customer", target_id=c.id, email=req.email, role=req.role)
-    return Result({"invitation": {"id": str(inv.id), "email": inv.email, "role": inv.role,
-                                  "expires_at": iso(inv.expires_at)},
-                   "accept_path": accept_path, "email_delivery": "sent" if delivered else "not_configured"}, 201)
+    body = {"invitation": {"id": str(inv.id), "email": inv.email, "role": inv.role, "expires_at": iso(inv.expires_at)},
+            "email_delivery": delivery_result(mailer, delivered)}
+    if not mailer.configured:            # no mail transport (never in production): share the one-time link manually
+        body["accept_path"] = accept_path
+    return Result(body, 201)
 
 
 def revoke_portal_account(ctx: Ctx) -> dict[str, Any]:

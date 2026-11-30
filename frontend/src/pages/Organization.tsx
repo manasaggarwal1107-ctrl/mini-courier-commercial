@@ -1,6 +1,6 @@
 // Organization settings, members, invitations, roles, audit log and the signed-in user's account.
 import { useCallback, useEffect, useState } from 'react';
-import { api, errorMessage, fieldErrors, orgPath } from '../api';
+import { api, errorMessage, fieldErrors, inviteDeliveryMessage, orgPath } from '../api';
 import { useAuth } from '../auth';
 import { Badge, Button, Card, Empty, Modal, Notice, PageHeader, Spinner, Tabs } from '../components/ui';
 import { ErrorState, SelectInput, TextInput, fmtDateTime, label } from '../components/ops';
@@ -162,17 +162,17 @@ function MembersTab() {
 function InviteModal({ roles, onClose, onDone }: { roles: RoleInfo[]; onClose: () => void; onDone: () => void }) {
   const [email, setEmail] = useState('');
   const [role, setRole] = useState(roles.find((r) => r.role === 'dispatcher')?.role ?? roles[roles.length - 1]?.role ?? 'viewer');
-  const [result, setResult] = useState<{ accept_path: string; email_delivery: string } | null>(null);
+  const [result, setResult] = useState<{ accept_path?: string; email_delivery: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const link = result ? `${window.location.origin}${result.accept_path}` : '';
+  const link = result?.accept_path ? `${window.location.origin}${result.accept_path}` : '';
   return (
     <Modal title="Invite a team member" onClose={onClose}>
       {result ? (
         <div className="space-y-3">
-          <Notice tone="good" title="Invitation created">{result.email_delivery === 'sent' ? `An email was sent to ${email}.` : 'Email delivery is not configured, so share this one-time link with the invitee yourself. It is shown only once.'}</Notice>
-          <div className="break-all rounded-lg border border-line bg-ink-900 p-3 font-mono text-xs">{link}</div>
-          <div className="flex justify-end gap-2"><Button icon="file" onClick={() => void navigator.clipboard?.writeText(link)}>Copy link</Button><Button variant="primary" onClick={onClose}>Done</Button></div>
+          <Notice tone={result.email_delivery === 'failed' ? 'bad' : 'good'} title="Invitation created">{link ? 'Email delivery is not configured, so share this one-time link with the invitee yourself. It is shown only once.' : `${inviteDeliveryMessage(result.email_delivery)} (${email}).`}</Notice>
+          {link && <div className="break-all rounded-lg border border-line bg-ink-900 p-3 font-mono text-xs">{link}</div>}
+          <div className="flex justify-end gap-2">{link && <Button icon="file" onClick={() => void navigator.clipboard?.writeText(link)}>Copy link</Button>}<Button variant="primary" onClick={onClose}>Done</Button></div>
         </div>
       ) : (
         <form className="space-y-3" noValidate onSubmit={async (e) => {
@@ -244,7 +244,7 @@ function AccountTab() {
         <p className="mb-3 text-[13px] text-fg2">{me.user.email} {me.user.email_verified ? <Badge tone="good">verified</Badge> : <Badge tone="warn">not verified</Badge>}</p>
         {!me.user.email_verified && <div className="mb-3"><Button busy={busy === 'verify'} onClick={async () => {
           setBusy('verify');
-          try { const r = await api.post<{ email_delivery: string }>('/api/v1/auth/email/resend'); toast(r.email_delivery === 'configured' ? 'Verification email sent' : 'Email delivery is not configured on this server', r.email_delivery === 'configured' ? 'good' : 'info'); }
+          try { const r = await api.post<{ email_delivery: string }>('/api/v1/auth/email/resend'); toast(r.email_delivery === 'configured' ? 'Verification email sent' : r.email_delivery === 'dev_outbox' ? 'Verification email written to the local development outbox (not sent)' : 'Email delivery is not configured on this server', r.email_delivery === 'configured' ? 'good' : 'info'); }
           catch (e) { toast(errorMessage(e), 'bad'); } finally { setBusy(null); }
         }}>Resend verification email</Button></div>}
         <form className="flex items-end gap-2" onSubmit={async (e) => {

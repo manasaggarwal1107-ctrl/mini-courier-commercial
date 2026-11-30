@@ -15,7 +15,7 @@ from ..db.identity import ActionToken, AuthSession, Organization, OrganizationMe
 from ..errors import ApiError
 from ..schemas.identity import (ChangePasswordRequest, ForgotPasswordRequest, LoginRequest, RegisterRequest,
                                 ResetPasswordRequest, TokenRequest, UpdateProfileRequest)
-from .email import OutboundEmail
+from .email import OutboundEmail, email_status
 
 RESET_TTL = timedelta(hours=1)
 VERIFY_TTL = timedelta(days=3)
@@ -48,7 +48,7 @@ def me_payload(ctx: Ctx, user: User, session_id: uuid.UUID) -> dict[str, Any]:
                                    "customer": {"id": str(c.id), "name": c.name, "status": c.status},
                                    "role": a.role} for a, c, o in accounts],
             "csrf_token": ctx.services.tokens.csrf_for_session(session_id),
-            "email_delivery": "configured" if ctx.services.mailer.configured else "not_configured"}
+            "email_delivery": email_status(ctx.services.mailer)}
 
 
 # ------------------------------------------------------------------- session
@@ -260,7 +260,7 @@ def forgot_password(ctx: Ctx) -> Result:
         _send_action_email(ctx, user, "password_reset", RESET_TTL)
         ctx.audit("auth.password_reset_requested", target_type="user", target_id=user.id, actor_user_id=user.id)
     # Identical response whether or not the account exists.
-    return Result({"ok": True, "email_delivery": "configured" if ctx.services.mailer.configured else "not_configured",
+    return Result({"ok": True, "email_delivery": email_status(ctx.services.mailer),
                    "message": "If an account exists for that email, reset instructions have been sent."}, 202)
 
 
@@ -319,4 +319,4 @@ def resend_verification(ctx: Ctx) -> Result:
     if ctx.user.email_verified_at is not None:
         return Result({"ok": True, "already_verified": True})
     sent = _send_action_email(ctx, ctx.user, "email_verification", VERIFY_TTL)
-    return Result({"ok": True, "email_delivery": "configured" if sent else "not_configured"}, 202)
+    return Result({"ok": True, "email_delivery": email_status(ctx.services.mailer) if sent else "not_configured"}, 202)

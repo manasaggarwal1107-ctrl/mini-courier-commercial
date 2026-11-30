@@ -8,12 +8,12 @@ Written 2026-11-29 by Claude Code. **This file is the single authoritative curre
 
 - Repository `C:\Users\User\mini-courier-commercial`; GitHub `manasaggarwal1107-ctrl/mini-courier-commercial` (`origin`).
 - Remote `academic-original` (DAA-CAPSTONE) is still configured: **never push to it; never touch the academic deployment or database.**
-- Branch `main` tracking `origin/main`, HEAD `3809db0`. **All work since Phase 02 is uncommitted** in the working tree. No commit, push or deployment has happened; each needs explicit owner authorisation. Never `git reset`, `git clean` or `git checkout -- .`.
+- **Superseded (2026-11-30):** the authoritative current state is `docs/development/FINAL_HANDOFF.md`. The release was committed as `98fd359`, merged into `main` by PR #1 (merge commit `f1fbc59`, 2026-11-29) and CI passed. Never `git reset`, `git clean` or `git checkout -- .`.
 
 ## Release status (2026-11-29)
 
-- Release-candidate branch: `release/commercial-v1-candidate` on `origin` (commercial repository only). `main` is unchanged; nothing is merged.
-- **Production deployment: BLOCKED.** The linked Vercel project `mini-courier-commercial` still serves the legacy academic v1.0.1 app (anonymous JSON `/tmp` store). Its only production variable is `COURIER_DATA_DIR`. The release requires a managed PostgreSQL database with an owner role and a least-privilege runtime role, `COURIER_AUTH_SECRET`, `COURIER_PUBLIC_BASE_URL`, `COURIER_WEBHOOK_SIGNING_KEY`, SMTP and S3-compatible object storage — none exist, and the app fails closed without them (by design). Creating them is a provider/owner decision (`docs/deployment/ENVIRONMENT_CONFIGURATION.md`).
+- Release-candidate branch: `release/commercial-v1-candidate` on `origin` (commercial repository only), merged into `main` by the owner through PR #1 (merge commit `f1fbc59`). GitHub Actions ran and passed on 2026-11-29: run 46288372977 (push, release branch, 98fd359), 46290085173 (pull request #1) and 46290120915 (push to main, merge commit f1fbc59) - all three jobs (backend, frontend, browser) succeeded.
+- **Production deployment: BLOCKED.** After the merge, Vercel automatically deployed `main` to production (2026-11-29 23:02 IST); that deployment returns HTTP 500 (`FUNCTION_INVOCATION_FAILED`) because no production database or secrets exist - the app fails closed. Before the merge, the linked Vercel project `mini-courier-commercial` served the legacy academic v1.0.1 app (anonymous JSON `/tmp` store). Its only production variable is `COURIER_DATA_DIR`. The release requires a managed PostgreSQL database with an owner role and a least-privilege runtime role, `COURIER_AUTH_SECRET`, `COURIER_PUBLIC_BASE_URL`, `COURIER_WEBHOOK_SIGNING_KEY`, SMTP and S3-compatible object storage — none exist, and the app fails closed without them (by design). Creating them is a provider/owner decision (`docs/deployment/ENVIRONMENT_CONFIGURATION.md`).
 - The current legacy production deployment exposes planner endpoints without authentication (e.g. `GET /api/state` returns 200 anonymously); it predates the commercial security model.
 - Commercial use of capstone-derived code (shared public history with the academic repository, no LICENSE file) remains a legal/owner question (`docs/legal/LEGAL_AND_COMMERCIAL_REVIEW.md`).
 
@@ -69,7 +69,7 @@ Push-Location backend; ..\.venv\Scripts\python.exe -m uvicorn app.main:app --hos
 | `scripts\evaluate_ai.py` | gates pass (synthetic data) |
 | `scripts\backup_restore_drill.py` | PASSED |
 | `pip-audit` / `npm audit` | 0 known vulnerabilities |
-| `.github/workflows/ci.yml` | **defined, NOT executed** |
+| `.github/workflows/ci.yml` | **executed on GitHub, passed** (runs 46288372977, 46290085173, 46290120915) |
 
 ## External services — none connected
 

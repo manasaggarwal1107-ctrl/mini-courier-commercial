@@ -118,6 +118,14 @@ export function parseMinor(value: string, currency: string): number | null {
 
 export const errorMessage = (e: unknown): string => (e instanceof Error ? e.message : 'Something went wrong');
 
+/** What happened to an invitation email, as reported by the API (never claims "sent" for the dev outbox). */
+export const inviteDeliveryMessage = (delivery: string): string => ({
+  sent: 'Invitation emailed',
+  dev_outbox: 'Invitation written to the local development outbox (not sent)',
+  failed: 'The invitation was created but the email could not be sent; revoke it and invite again later',
+  not_configured: 'Email is not configured: share the one-time link below',
+} as Record<string, string>)[delivery] ?? 'Invitation created';
+
 /** Field-level messages from a 422 response, keyed by field name. */
 export function fieldErrors(e: unknown): Record<string, string> {
   const out: Record<string, string> = {};

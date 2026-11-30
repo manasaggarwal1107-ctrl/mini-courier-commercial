@@ -6,7 +6,7 @@ Code: `backend/app/services/customers.py` (staff side), `backend/app/services/po
 
 * `customers` — a business customer of ONE courier organization (code, name, type, contact, tax id, billing address, billing currency, payment terms, status, version).
 * `customer_accounts` — grants a login (`users`) portal access to one customer in one organization, with role `customer_admin` or `customer_user`, status and notification preferences. A user can hold customer accounts with several organizations (one per organization).
-* `customer_invitations` — single-use, 7-day, email-bound tokens (only the SHA-256 is stored). Without SMTP the one-time link is shown to the inviting staff member once; delivery status is reported honestly (`email_delivery: not_configured`).
+* `customer_invitations` — single-use, 7-day, email-bound tokens (only the SHA-256 is stored). Only when the server has no mailer at all (development/test without SMTP; production refuses to start without SMTP) is the one-time link shown to the inviting staff member, once; when an email is sent (or written to the development outbox) the token is never returned in the API response. Delivery status is reported honestly (`email_delivery: sent | dev_outbox | failed | not_configured`).
 
 Authentication reuses the Wave 1 login (Argon2id, cookies, CSRF). Staff memberships and customer accounts are **separate grants**: a membership never gives portal access, and a customer account never gives any staff permission.
 

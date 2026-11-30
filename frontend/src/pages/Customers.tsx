@@ -1,6 +1,6 @@
 // Staff-side customer management and customer-portal invitations.
 import { useState } from 'react';
-import { api, errorMessage, money, orgPath, qs } from '../api';
+import { api, errorMessage, inviteDeliveryMessage, money, orgPath, qs } from '../api';
 import { useAuth } from '../auth';
 import { Badge, Button, Card, Empty, Modal, Notice, PageHeader } from '../components/ui';
 import { KeyValue, Pagination, SelectInput, TextInput, fmtDateTime, label, navigate } from '../components/ops';
@@ -76,9 +76,9 @@ export function CustomerDetailPage({ id }: { id: string }) {
   const [link, setLink] = useState<string | null>(null);
   const sendInvite = async () => {
     try {
-      const r = await api.post<{ accept_path: string; email_delivery: string }>(orgPath(`/customers/${id}/invitations`), invite);
-      setLink(`${window.location.origin}${r.accept_path}`);
-      toast(r.email_delivery === 'sent' ? 'Invitation emailed' : 'Email is not configured: share the one-time link below', 'info');
+      const r = await api.post<{ accept_path?: string; email_delivery: string }>(orgPath(`/customers/${id}/invitations`), invite);
+      setLink(r.accept_path ? `${window.location.origin}${r.accept_path}` : null);
+      toast(inviteDeliveryMessage(r.email_delivery), r.email_delivery === 'failed' ? 'bad' : 'info');
       setInvite({ ...invite, email: '' }); await c.reload();
     } catch (e) { toast(errorMessage(e), 'bad'); }
   };

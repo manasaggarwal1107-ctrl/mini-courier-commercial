@@ -149,3 +149,25 @@ def test_over_budget_job_is_not_failed_after_its_side_effects(make_user, app, mo
         done = db.scalar(select(BackgroundJob).where(BackgroundJob.id == job_id))
         assert done.status == "succeeded" and done.attempts == 1 and done.result["over_budget_s"] >= 0.1
     assert calls.count(job_id) == 1                                           # side effect ran exactly once
+
+
+def test_worker_stops_gracefully_when_the_stop_file_appears(is_postgres, database_url, tmp_path):
+    """Windows supervisors cannot send SIGTERM: the stop file ends the loop cleanly (exit 0)."""
+    if not is_postgres:
+        pytest.skip("the worker process only runs against PostgreSQL")
+    stop_file, heartbeat = tmp_path / "worker.stop", tmp_path / "hb"
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("COURIER_SMTP", "COURIER_DEV_OUTBOX"))}
+    env.update(APP_ENV="development", COURIER_DATABASE_URL=database_url, COURIER_WORKER_HEARTBEAT=str(heartbeat))
+    proc = subprocess.Popen([sys.executable, str(ROOT / "scripts" / "run_worker.py"), "--interval", "30",
+                             "--stop-file", str(stop_file)], env=env, stderr=subprocess.PIPE, text=True)
+    try:
+        deadline = time.monotonic() + 90
+        while not heartbeat.exists() and proc.poll() is None and time.monotonic() < deadline:
+            time.sleep(0.2)
+        assert heartbeat.exists(), "worker never completed a pass"
+        stop_file.write_text("stop")
+        assert proc.wait(timeout=30) == 0           # well inside the 30 s poll interval
+        assert "worker stopped gracefully" in proc.stderr.read()
+    finally:
+        if proc.poll() is None:
+            proc.kill()
