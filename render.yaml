@@ -1,0 +1,27 @@
+# Mini Courier Commercial - isolated Preview only.
+# This blueprint creates one new free web service. It never adopts existing resources.
+# PostgreSQL is provisioned separately on Neon Free; no Render database is created.
+services:
+  - type: web
+    name: mini-courier-commercial-preview
+    runtime: docker
+    plan: free
+    region: singapore
+    branch: deploy/hosted-preview-zero-budget
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    autoDeploy: false
+    healthCheckPath: /api/v1/health/ready
+    envVars:
+      - key: APP_ENV
+        value: preview
+      - key: COURIER_DATABASE_URL
+        sync: false
+      - key: COURIER_AUTH_SECRET
+        sync: false
+      - key: COURIER_WEBHOOK_SIGNING_KEY
+        sync: false
+      - key: COURIER_PUBLIC_BASE_URL
+        sync: false
+      - key: COURIER_RATE_LIMIT_BACKEND
+        value: database
